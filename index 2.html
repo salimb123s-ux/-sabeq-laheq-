@@ -1,0 +1,121 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>سابق ولاحق</title>
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="سابق ولاحق"><meta name="theme-color" content="#17124a">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#17124a;color:#fff;font:500 17px Tajawal,sans-serif;text-align:center;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+main,#prev{max-width:460px;margin:auto}h1{font:52px Lalezar,sans-serif;color:#ffd93d;margin:16px 0;transform:rotate(-3deg)}
+button,input{font:800 19px Tajawal,sans-serif;border:0;border-radius:14px;padding:14px;margin:6px 0;width:100%;box-sizing:border-box}
+button{background:#ff7a1a;color:#17124a}.alt{background:#35e0d0}input{text-align:center}
+.row{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #fff3;padding:10px 0}
+.big{font-size:120px;line-height:1.3}#t{font:44px Lalezar;color:#ffd93d}img{max-width:100%;max-height:38vh;border-radius:14px}
+#prev{position:fixed;inset:0;background:#17124a;padding:20px;display:none}#msg{color:#ffd93d;min-height:24px}
+#splash{position:fixed;inset:0;z-index:9;background:#17124a;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+#logo{display:flex;align-items:center;gap:8px;font:clamp(40px,14vw,66px) Lalezar,sans-serif;color:#ffd93d}
+#logo span,#ready{opacity:0}#go{width:auto;padding:14px 36px;margin-top:40px}
+#by{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));font-size:14px;direction:ltr}
+.on #r{animation:r .8s .5s both cubic-bezier(.2,1.4,.4,1)}.on #l{animation:l .8s .5s both cubic-bezier(.2,1.4,.4,1)}
+.on #z{animation:z .5s both}.on #ready{animation:u .6s 1.6s both}.on #go{display:none}
+@keyframes r{from{opacity:0;transform:translateX(100vw)}to{opacity:1;transform:none}}
+@keyframes l{from{opacity:0;transform:translateX(-100vw)}to{opacity:1;transform:none}}
+@keyframes z{from{opacity:0;transform:translateY(-60vh) scale(3)}to{opacity:1;transform:none}}
+@keyframes u{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+#upd{width:auto;background:none;color:#35e0d0;border:2px solid #35e0d0;border-radius:99px;font-size:16px;padding:10px 24px;margin-top:14px}#last{font-size:13px;opacity:.75}
+</style></head><body>
+<div id="splash"><div id="logo"><span id="r">سابق</span><span id="z">⚡</span><span id="l">ولاحق</span></div>
+<h2 id="ready">استعد للتحدي</h2><button id="go">اضغط للبدء</button><div id="by">Powered by : SALIM AL BULOSHI</div></div>
+<main id="app"></main><div id="msg" role="status"></div>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<div id="prev"><img id="pi" alt="صورتك"><button id="send">أرسل الصورة</button><button class="alt" id="re">إعادة التصوير</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// ضع بيانات مشروعك هنا
+const URL_='https://mesjvtxghvgsybactjty.supabase.co', KEY='sb_publishable_4iE_mWQ6gyay75Z3c_6zTQ_HFikGXM3';
+const C=`🖊️ قلم|📕 كتاب|📓 دفتر|☕ كوب|🥄 ملعقة|💧 قارورة ماء|🧻 علبة مناديل|🔑 مفاتيح|👟 حذاء|📱 غطاء هاتف|🧴 عطر|⌚ ساعة يد|🎧 سماعات|📕 دفتر أحمر|🪵 شيء خشبي|🕶️ نظارة شمسية|🔌 سلك شاحن|🪴 نبتة صغيرة|✂️ مقص|📺 جهاز تحكم|🔵 شيء أزرق|⭕ شيء دائري|🔩 شيء معدني|🟡 شيء أصفر|🔢 شيء صغير عليه أرقام|🟥 شيء أحمر مربع|🔤 شيء يبدأ بحرف م|🟢 شيء أخضر|🧵 شيء من قماش|🫙 شيء شفاف`.split('|');
+const db=supabase.createClient(URL_,KEY), $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let code=new URLSearchParams(location.search).get('r'), S=null, joined=false, sig='', off=0, blob=null, shot='', busy=false, urls={};
+const say=t=>$('msg').textContent=t||'';
+
+function home(){S=null;joined=false;sig='';$('app').innerHTML=`<h1>⚡ سابق ولاحق</h1><p>شوف الصورة، دور عليها، صوّر وكن الأول!</p>
+<input id="nm" placeholder="اسم اللاعب" maxlength="20"><button id="new">إنشاء غرفة</button>
+<input id="cd" placeholder="رمز الغرفة" inputmode="numeric" maxlength="4" value="${esc(code||'')}"><button class="alt" id="join">الانضمام إلى غرفة</button>
+<button id="upd">🔄 تحديث اللعبة</button><div id="last"></div>
+<p>صوّر الأشياء فقط، لا الأشخاص ولا المستندات. للتثبيت: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>`;
+$('new').onclick=()=>enter(null);
+try{const t=+localStorage.getItem('upd');if(t)$('last').textContent='تم التحديث لآخر تحديث: '+new Date(t).toLocaleString('ar-OM-u-nu-latn-ca-gregory',{dateStyle:'medium',timeStyle:'short'})}catch{}
+$('upd').onclick=async()=>{$('upd').textContent='جاري التحديث…';
+try{const r=await fetch(location.pathname,{cache:'reload'});if(!r.ok)throw 0;try{localStorage.setItem('upd',Date.now())}catch{}location.reload()}
+catch{$('upd').textContent='🔄 تحديث اللعبة';say('تعذر التحديث، تأكد من الإنترنت')}};$('join').onclick=()=>enter($('cd').value.trim()||'0')}
+
+async function enter(c){
+ if(!(await db.auth.getSession()).data.session){const{error}=await db.auth.signInAnonymously();if(error)return say(error.message)}
+ const{data,error}=await db.rpc('enter_room',{p_name:$('nm').value,p_code:c});
+ if(error)return say(error.message);
+ code=data;history.replaceState(0,'','?r='+code);joined=true;say();poll()}
+
+async function call(a='poll',x={}){
+ const{data,error}=await db.rpc('act',{p_code:code,p_action:a,...x});
+ if(error){say(navigator.onLine?error.message:'لا يوجد اتصال بالإنترنت');if(error.message.includes('لست'))home();return}
+ S=data;off=S.now-Date.now();await draw()}
+async function poll(){if(!joined)return;await call();setTimeout(poll,1200)}
+
+async function draw(){
+ const s=S,P=s.players,host=s.me===s.host,wait=s.starts>Date.now()+off;
+ const k=JSON.stringify([s.status,s.n,s.host,wait,P,s.subs]);if(k===sig)return;
+ const name=u=>esc((P.find(p=>p.uid===u)||{}).name||'');
+ const btn=(a,t)=>`<button data-a="${a}">${t}</button>`;
+ const list=P.map((p,i)=>`<div class="row"><span>${['🥇','🥈','🥉','4️⃣'][i]} ${esc(p.name)}${p.uid===s.host?' (المضيف)':''}${p.on?'':' (غير متصل)'}</span><b>${p.score}</b></div>`).join('');
+ const [icon,...w]=s.item!=null?C[s.item].split(' '):[''];const title=w.join(' ');
+ let h='';
+ if(s.status==='lobby')h=`<h1>${esc(code)}</h1><button class="alt" id="inv">دعوة الأصدقاء</button><p>اللاعبون ${P.length}/4</p>${list}
+  ${host?(P.length>1?btn('start','ابدأ اللعب'):'<p>بانتظار لاعب ثانٍ</p>'):'<p>بانتظار صاحب الغرفة لبدء اللعب.</p>'}`;
+ else if(s.status==='play'&&wait)h=`<p>استعدوا!</p><h1 id="t"></h1>`;
+ else if(s.status==='play'){const done=s.subs.some(x=>x.uid===s.me);
+  h=`<p>المرحلة ${(s.n/10|0)+1}، التحدي ${s.n%10+1}/10</p><div id="t"></div><div class="big">${icon}</div><h2>ابحث عن ${title} وصوّره!</h2>
+  ${done?'<h3>تم إرسال صورتك ✅</h3>':'<button id="snap">📷 التقط صورة</button>'}
+  ${P.map(p=>`<div class="row"><span>${esc(p.name)}</span><span>${s.subs.some(x=>x.uid===p.uid)?'تم الإرسال ✅':'يبحث الآن 🔎'}</span></div>`).join('')}`}
+ else if(s.status==='review'){
+  for(const x of s.subs)if(x.path&&!urls[x.path])urls[x.path]=(await db.storage.from('photos').createSignedUrl(x.path,3600)).data?.signedUrl;
+  h=`<h2>هل الصور تطابق: ${title}؟</h2>`+s.subs.map(x=>`<p>${name(x.uid)}</p><img src="${urls[x.path]||''}" alt="صورة اللاعب">
+  ${x.ok===null&&x.uid!==s.me&&(host||x.uid===s.host)?`<button data-j="1" data-u="${x.uid}">قبول ✔</button><button class="alt" data-j="0" data-u="${x.uid}">رفض ✖</button>`:`<p>${x.ok===null?'بانتظار التحكيم':x.ok?'مقبولة':'مرفوضة'}</p>`}`).join('')}
+ else if(s.status==='results')h=`<h2>أحسنت! انتهى التحدي.</h2>${s.subs.map(x=>`<p>${name(x.uid)}: ${x.ok?'+'+x.pts:'لم تُقبل'}</p>`).join('')}${list}`;
+ else if(s.status==='stage')h=`<h2>نتائج المرحلة ${(s.n/10|0)+1}</h2>${list}${host?btn('next','ابدأ المرحلة التالية')+btn('end','إنهاء اللعبة'):'<p>بانتظار المضيف</p>'}`;
+ else{const top=P.filter(p=>p.score===P[0].score&&p.firsts===P[0].firsts).map(p=>esc(p.name)).join(' و');
+  h=`<div class="big">🏆</div><h2>مبروك! ${top} بطل سابق ولاحق!</h2>${list}${host?btn('start','إعادة اللعب'):''}<button class="alt" id="shr">شارك النتيجة</button>`}
+ sig=k;$('app').innerHTML=h;
+ if(s.status!=='play'){$('prev').style.display='none';blob=null}
+ document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>call(b.dataset.a));
+ document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>call('judge',{p_target:b.dataset.u,p_ok:b.dataset.j==='1'}));
+ if($('snap'))$('snap').onclick=()=>{shot=s.id+'/'+s.me+'/'+s.n+'-'+Date.now()+'.jpg';$('cam').value='';$('cam').click()};
+ const share=t=>navigator.share?navigator.share({text:t}).catch(()=>{}):navigator.clipboard.writeText(t).then(()=>say('تم النسخ'));
+ if($('inv'))$('inv').onclick=()=>share('العب معي سابق ولاحق: '+location.href);
+ if($('shr'))$('shr').onclick=()=>share('نتائج سابق ولاحق\n'+P.map((p,i)=>i+1+'. '+p.name+': '+p.score).join('\n'))}
+
+$('cam').onchange=async()=>{const f=$('cam').files[0];if(!f)return;
+ try{const im=await createImageBitmap(f),r=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');
+ c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+ blob=await new Promise(o=>c.toBlob(o,'image/jpeg',.75));$('pi').src=URL.createObjectURL(blob);$('prev').style.display='block'}
+ catch{say('تعذر قراءة الصورة')}};
+$('re').onclick=()=>{$('cam').value='';$('cam').click()};
+$('send').onclick=async()=>{if(busy||!blob)return;busy=true;$('send').textContent='جاري رفع الصورة…';
+ const{error}=await db.storage.from('photos').upload(shot,blob,{contentType:'image/jpeg'});
+ if(error&&!/exists/i.test(error.message))say('فشل الرفع، حاول مرة أخرى');
+ else{await call('submit',{p_path:shot});$('prev').style.display='none';say()}
+ busy=false;$('send').textContent='أرسل الصورة'};
+setInterval(()=>{const t=$('t');if(!t||!S)return;const now=Date.now()+off,w=S.starts-now;
+ t.textContent=Math.max(0,Math.ceil((w>0?w:S.starts+S.dur*1000-now)/1000))},200);
+function tone(a,type,from,to,at,len){const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+at;o.type=type;
+o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len);
+g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(a.destination);o.start(t);o.stop(t+len)}
+const seen=()=>{try{return sessionStorage.getItem('intro')}catch{return null}};
+if(seen())$('splash').remove();
+else $('go').onclick=()=>{$('splash').className='on';try{sessionStorage.setItem('intro','1')}catch{}
+try{const a=new(window.AudioContext||window.webkitAudioContext)();tone(a,'sawtooth',900,90,0,.45);tone(a,'sine',200,700,.5,.6);
+[523,659,784,1047].forEach((f,i)=>tone(a,'triangle',f,f,1.2+i*.13,.6))}catch{}
+setTimeout(()=>$('splash').remove(),3800)};
+home();
+if(code)db.auth.getSession().then(async({data})=>{if(!data.session)return;const{error}=await db.rpc('act',{p_code:code});if(!error){joined=true;poll()}});
+</script></body></html>
